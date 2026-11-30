@@ -21,6 +21,7 @@ Toda a documentação está na **[wiki deste repositório](https://github.com/jm
 | :--- | :--- | :--- |
 | [Backups com pgBackRest](docs/backups-pgbackrest.md) | Técnico | Backups automáticos (completo semanal + incremental de hora a hora + WAL), PITR e restore de teste |
 | [Teste de restore numa VM](docs/teste-restore-vm.md) | Técnico | Criar uma VM local e repor lá os backups, para o teste mensal |
+| [Notas de estudo](docs/estudo/README.md) | Técnico e gestão | NIS2, firewalls (WatchGuard e OPNsense), HammerDB, OpenNAC e Redis |
 
 ## Autores
 
