@@ -20,6 +20,8 @@ Toda a documentação está na **[wiki deste repositório](https://github.com/jm
 | Documento | Para quem | O que encontra |
 | :--- | :--- | :--- |
 | [Backups com pgBackRest](docs/backups-pgbackrest.md) | Técnico | Backups automáticos (completo semanal + incremental de hora a hora + WAL), PITR e restore de teste |
+| [Replicação em streaming](docs/replicacao-streaming.md) | Técnico | Primário → réplica com slot e `max_slot_wal_keep_size`, assíncrona vs síncrona, `versionlock`, recuo e a ordem para mudar parâmetros com réplicas |
+| [Backup lógico com pg_dump](docs/backup-pg-dump.md) | Técnico | Backup provisório a partir de outro servidor: utilizador só de leitura, RLS e large objects, retenção segura e teste de restore |
 | [Teste de restore numa VM](docs/teste-restore-vm.md) | Técnico | Criar uma VM local e repor lá os backups, para o teste mensal |
 | [Notas de estudo](docs/estudo/README.md) | Técnico e gestão | NIS2, firewalls (WatchGuard e OPNsense), HammerDB, OpenNAC e Redis |
 
