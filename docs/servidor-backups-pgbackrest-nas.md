@@ -6,7 +6,7 @@ Complementa [Backups com pgBackRest](backups-pgbackrest.md) (um só servidor) e 
 
 ## Índice
 - [1. Desenho](#1-desenho)
-- [2. Preparar o servidor de backups](#2-preparar-o-servidor-de-backups) (inclui a [firewall](#24-firewall))
+- [2. Preparar o servidor de backups](#2-preparar-o-servidor-de-backups) (inclui a [firewall](#24-firewall-e-ssh))
 - [3. Ligar os servidores de base de dados (repo1)](#3-ligar-os-servidores-de-base-de-dados-repo1)
 - [4. Segunda cópia no NAS (repo2)](#4-segunda-cópia-no-nas-repo2)
 - [5. Agendamento](#5-agendamento)
@@ -74,23 +74,27 @@ chmod 750 /etc/pgbackrest && chmod 640 /etc/pgbackrest/pgbackrest.conf
 restorecon -Rv /backups /var/log/pgbackrest /var/spool/pgbackrest /etc/pgbackrest   # SELinux ativo
 ```
 
-### 2.4 Firewall
+### 2.4 Firewall e SSH
 
-O servidor de backups tem chaves para os servidores de base de dados e para o NAS: o SSH **não pode** ficar aberto à Internet. Numa VM nova, confirmar que o `firewalld` está ligado (no ensaio estava desligado e o SSH já tinha centenas de tentativas de login vindas de fora).
+O servidor de backups tem chaves para os servidores de base de dados e para o NAS: o SSH exposto à Internet é o maior risco. Numa VM nova, confirmar que o `firewalld` está ligado (no ensaio estava desligado e o SSH já tinha centenas de tentativas de login vindas de fora).
 
 ```bash
 rpm -q firewalld || dnf install -y firewalld
 systemctl enable --now firewalld
-nmcli con mod <placa interna> connection.zone internal      # SSH aberto só na rede interna
+nmcli con mod <placa interna> connection.zone internal      # SSH para os servidores de BD pela rede interna
 nmcli con up <placa interna>
-firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source address="<IP de administração>/32" service name="ssh" accept'
-firewall-cmd --permanent --zone=public --remove-service=ssh
+firewall-cmd --permanent --zone=public --remove-service=cockpit   # se não for usado
 firewall-cmd --reload
-firewall-cmd --list-all --zone=public                       # confirmar também se o cockpit é preciso
+firewall-cmd --list-all --zone=public
 ```
 
-- Testar o login numa **segunda sessão** antes de fechar a primeira.
-- Melhor ainda: administração só por VPN, `PermitRootLogin prohibit-password` com login só por chave, e `fail2ban`.
+Na interface pública, por ordem de preferência:
+
+1. **VPN** para a administração e o SSH fechado na interface pública.
+2. Se todos os administradores tiverem IP fixo: SSH só a partir desses IPs (*rich rule* com `source address="<IP>/32" service name="ssh" accept` e `--remove-service=ssh`).
+3. Se acederem de sítios variados (o nosso caso): SSH aberto, mas **só por chave** (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`) e com `fail2ban` no `sshd`.
+
+Testar sempre o login numa **segunda sessão** antes de fechar a primeira.
 
 ## 3. Ligar os servidores de base de dados (repo1)
 
@@ -206,5 +210,5 @@ Quando a stanza de ensaio deixar de ser precisa:
 4. `su -c "ssh ..."` não responde à pergunta da chave de host: `StrictHostKeyChecking=accept-new`.
 5. SFTP: `repo2-sftp-host-key-hash-type` é obrigatório (`[037]`) e o `known_hosts` tem de ter o nome simples do NAS.
 6. Para subir o `max_connections`, réplica primeiro e depois o primário (numa réplica não pode ser menor do que no primário).
-7. Ligar o `firewalld` e restringir o SSH na interface pública logo no início, antes de pôr chaves no servidor.
+7. Ligar o `firewalld` logo no início e proteger o SSH na interface pública (VPN, IPs fixos ou só chave com `fail2ban`) antes de pôr chaves no servidor.
 8. Correr os comandos de limpeza um a um: se o `cp` do `root` tiver o alias `cp -i`, numa colagem em bloco a linha seguinte é lida como resposta.
